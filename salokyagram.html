@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Salokgram</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --bg:#0a0a0f;--surface:#12121a;--card:#1a1a26;--border:#2a2a3e;
+    --accent:#7c5cfc;--accent2:#b07dfc;--accent-glow:rgba(124,92,252,0.3);
+    --text:#f0eeff;--muted:#8888aa;--danger:#fc5c7d;--success:#56ccb1;
+    --warn:#f5a623;--msg-in:#1e1e2e;--msg-out:#3d2e7a;
+    --font:'DM Sans',sans-serif;--mono:'DM Mono',monospace;
+  }
+  body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow:hidden}
+
+  /* ── AUTH ── */
+  #auth{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:100}
+  .auth-wrap{width:380px;animation:fadeUp .5s ease}
+  .auth-logo{text-align:center;margin-bottom:32px}
+  .auth-logo .wordmark{font-size:32px;font-weight:600;background:linear-gradient(135deg,var(--accent2),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:-1px}
+  .auth-logo .tagline{font-size:13px;color:var(--muted);margin-top:4px}
+  .auth-card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:28px}
+  .auth-tabs{display:flex;gap:4px;background:var(--surface);border-radius:10px;padding:4px;margin-bottom:24px}
+  .auth-tab{flex:1;padding:8px;border:none;background:transparent;color:var(--muted);font-family:var(--font);font-size:14px;border-radius:8px;cursor:pointer;transition:.2s}
+  .auth-tab.active{background:var(--accent);color:#fff}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;font-weight:500;letter-spacing:.4px;text-transform:uppercase}
+  .field input{width:100%;padding:11px 14px;background:var(--surface);border:1px solid var(--border);border-radius:10px;color:var(--text);font-family:var(--font);font-size:14px;outline:none;transition:.2s}
+  .field input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
+  .btn{width:100%;padding:12px;border:none;border-radius:12px;font-family:var(--font);font-size:15px;font-weight:500;cursor:pointer;transition:.2s;margin-top:4px}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-primary:hover{background:#6a4de0;transform:translateY(-1px)}
+  .btn-primary:active{transform:translateY(0)}
+  .auth-hint{text-align:center;font-size:12px;color:var(--muted);margin-top:16px}
+  .admin-link{color:var(--accent2);text-decoration:none;cursor:pointer}
+  .err{background:rgba(252,92,125,.1);border:1px solid rgba(252,92,125,.3);color:var(--danger);padding:9px 12px;border-radius:8px;font-size:13px;margin-bottom:12px;display:none}
+
+  /* ── APP LAYOUT ── */
+  #app{display:none;height:100vh;flex-direction:row}
+  #sidebar{width:300px;min-width:300px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;height:100vh}
+  #main{flex:1;display:flex;flex-direction:column;height:100vh;position:relative}
+
+  /* ── SIDEBAR ── */
+  .sb-head{padding:16px 16px 10px;border-bottom:1px solid var(--border)}
+  .sb-logo{font-size:20px;font-weight:600;background:linear-gradient(135deg,var(--accent2),var(--accent));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .sb-user{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--border)}
+  .avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:13px;flex-shrink:0}
+  .sb-username{font-size:14px;font-weight:500}
+  .sb-role{font-size:11px;color:var(--muted)}
+  .sb-actions{display:flex;gap:6px;margin-left:auto}
+  .icon-btn{width:30px;height:30px;border:none;background:transparent;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.15s;color:var(--muted)}
+  .icon-btn:hover{background:var(--card);color:var(--text)}
+  .search-wrap{padding:10px 14px;border-bottom:1px solid var(--border)}
+  .search-wrap input{width:100%;padding:8px 12px;background:var(--card);border:1px solid var(--border);border-radius:20px;color:var(--text);font-family:var(--font);font-size:13px;outline:none}
+  .search-wrap input:focus{border-color:var(--accent)}
+  .conv-list{flex:1;overflow-y:auto;padding:6px 0}
+  .conv-list::-webkit-scrollbar{width:4px}
+  .conv-list::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+  .conv-item{display:flex;align-items:center;gap:12px;padding:10px 16px;cursor:pointer;transition:.15s;border-radius:0;position:relative}
+  .conv-item:hover{background:var(--card)}
+  .conv-item.active{background:var(--accent-glow);border-right:3px solid var(--accent)}
+  .conv-info{flex:1;min-width:0}
+  .conv-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .conv-preview{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .conv-time{font-size:11px;color:var(--muted)}
+  .unread-badge{background:var(--accent);color:#fff;border-radius:10px;font-size:11px;font-weight:600;padding:1px 6px;min-width:18px;text-align:center}
+  .banned-badge{font-size:10px;color:var(--danger);background:rgba(252,92,125,.1);border-radius:4px;padding:1px 5px}
+  .new-chat-btn{margin:10px 14px;padding:10px;background:var(--accent);color:#fff;border:none;border-radius:12px;font-family:var(--font);font-size:13px;font-weight:500;cursor:pointer;width:calc(100% - 28px);transition:.2s}
+  .new-chat-btn:hover{background:#6a4de0}
+
+  /* ── CHAT AREA ── */
+  .chat-placeholder{flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:var(--muted)}
+  .chat-placeholder .big-icon{font-size:60px}
+  .chat-placeholder p{font-size:15px}
+  .chat-header{padding:12px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;background:var(--surface)}
+  .chat-header .avatar{width:38px;height:38px}
+  .chat-header-info .name{font-size:15px;font-weight:500}
+  .chat-header-info .status{font-size:12px;color:var(--success)}
+  .chat-msgs{flex:1;overflow-y:auto;padding:16px 20px;display:flex;flex-direction:column;gap:4px}
+  .chat-msgs::-webkit-scrollbar{width:4px}
+  .chat-msgs::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+  .msg-row{display:flex;max-width:70%;margin-bottom:2px}
+  .msg-row.out{margin-left:auto;flex-direction:row-reverse}
+  .msg-bubble{padding:9px 14px;border-radius:18px;font-size:14px;line-height:1.5;word-break:break-word;position:relative}
+  .msg-row.in .msg-bubble{background:var(--msg-in);border:1px solid var(--border);border-bottom-left-radius:4px}
+  .msg-row.out .msg-bubble{background:var(--msg-out);border-bottom-right-radius:4px;color:#e8d8ff}
+  .msg-meta{font-size:10px;color:var(--muted);margin-top:3px;padding:0 4px}
+  .msg-row.out .msg-meta{text-align:right}
+  .file-bubble{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px 14px;display:flex;align-items:center;gap:10px;cursor:pointer;max-width:240px}
+  .file-icon{width:36px;height:36px;background:var(--accent-glow);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--accent2);font-size:16px}
+  .file-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .file-size{font-size:11px;color:var(--muted)}
+  .typing-indicator{display:flex;align-items:center;gap:4px;padding:8px 12px;background:var(--msg-in);border-radius:18px;border-bottom-left-radius:4px;width:fit-content;margin-bottom:4px}
+  .typing-dot{width:6px;height:6px;background:var(--muted);border-radius:50%;animation:typingBounce 1.2s infinite ease-in-out}
+  .typing-dot:nth-child(2){animation-delay:.2s}
+  .typing-dot:nth-child(3){animation-delay:.4s}
+  @keyframes typingBounce{0%,80%,100%{transform:translateY(0)}40%{transform:translateY(-6px)}}
+
+  .chat-input-area{padding:12px 16px;border-top:1px solid var(--border);background:var(--surface)}
+  .restricted-notice{text-align:center;padding:12px;color:var(--warn);font-size:13px;background:rgba(245,166,35,.08);border-radius:8px;margin:8px}
+  .input-row{display:flex;align-items:flex-end;gap:10px}
+  .input-row textarea{flex:1;padding:10px 14px;background:var(--card);border:1px solid var(--border);border-radius:20px;color:var(--text);font-family:var(--font);font-size:14px;outline:none;resize:none;min-height:44px;max-height:120px;line-height:1.5;transition:.2s}
+  .input-row textarea:focus{border-color:var(--accent)}
+  .send-btn{width:44px;height:44px;border:none;border-radius:50%;background:var(--accent);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s;flex-shrink:0;font-size:18px}
+  .send-btn:hover{background:#6a4de0;transform:scale(1.05)}
+  .file-btn{width:36px;height:36px;border:none;border-radius:50%;background:var(--card);color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s;flex-shrink:0;font-size:16px;border:1px solid var(--border)}
+  .file-btn:hover{color:var(--accent);border-color:var(--accent)}
+
+  /* ── ADMIN PANEL ── */
+  #admin-panel{display:none;height:100vh;flex-direction:column;background:var(--surface)}
+  .admin-head{padding:16px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;background:var(--card)}
+  .admin-head h1{font-size:18px;font-weight:600;flex:1}
+  .admin-tabs{display:flex;gap:2px;background:var(--surface);padding:4px;border-radius:10px}
+  .admin-tab{padding:8px 18px;border:none;background:transparent;color:var(--muted);font-family:var(--font);font-size:13px;border-radius:8px;cursor:pointer;transition:.2s}
+  .admin-tab.active{background:var(--accent);color:#fff}
+  .admin-body{flex:1;overflow-y:auto;padding:20px 24px}
+  .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:24px}
+  .stat-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px}
+  .stat-val{font-size:28px;font-weight:600;margin-bottom:4px}
+  .stat-lbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+  .admin-section{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:16px}
+  .admin-section h3{font-size:14px;font-weight:600;margin-bottom:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+  .user-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)}
+  .user-row:last-child{border-bottom:none}
+  .user-info{flex:1}
+  .user-name{font-size:14px;font-weight:500}
+  .user-meta{font-size:12px;color:var(--muted)}
+  .user-status{font-size:11px;padding:2px 8px;border-radius:10px;font-weight:500}
+  .status-active{background:rgba(86,204,177,.15);color:var(--success)}
+  .status-banned{background:rgba(252,92,125,.15);color:var(--danger)}
+  .status-restricted{background:rgba(245,166,35,.15);color:var(--warn)}
+  .action-btns{display:flex;gap:6px}
+  .act-btn{padding:5px 12px;border:none;border-radius:8px;font-family:var(--font);font-size:12px;font-weight:500;cursor:pointer;transition:.15s}
+  .btn-ban{background:rgba(252,92,125,.15);color:var(--danger)}
+  .btn-ban:hover{background:rgba(252,92,125,.25)}
+  .btn-unban{background:rgba(86,204,177,.15);color:var(--success)}
+  .btn-unban:hover{background:rgba(86,204,177,.25)}
+  .btn-restrict{background:rgba(245,166,35,.15);color:var(--warn)}
+  .btn-restrict:hover{background:rgba(245,166,35,.25)}
+  .btn-delete{background:rgba(252,92,125,.1);color:var(--danger)}
+  .btn-delete:hover{background:rgba(252,92,125,.2)}
+  .msg-log-row{padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}
+  .msg-log-row:last-child{border-bottom:none}
+  .msg-log-from{color:var(--accent2);font-weight:500}
+
+  /* ── NEW CHAT MODAL ── */
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+  .modal-box{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:24px;width:340px}
+  .modal-box h3{font-size:16px;font-weight:600;margin-bottom:16px}
+  .user-pick-list{max-height:280px;overflow-y:auto}
+  .user-pick-item{display:flex;align-items:center;gap:10px;padding:10px;border-radius:10px;cursor:pointer;transition:.15s}
+  .user-pick-item:hover{background:var(--surface)}
+  .modal-close{float:right;background:transparent;border:none;color:var(--muted);cursor:pointer;font-size:18px;margin-top:-4px}
+
+  /* ── TOASTS ── */
+  .toast-area{position:fixed;top:20px;right:20px;z-index:999;display:flex;flex-direction:column;gap:8px}
+  .toast{padding:12px 18px;border-radius:12px;font-size:13px;font-weight:500;animation:fadeUp .3s ease;display:flex;align-items:center;gap:8px}
+  .toast-success{background:#1a3330;border:1px solid rgba(86,204,177,.3);color:var(--success)}
+  .toast-error{background:#2e1a1a;border:1px solid rgba(252,92,125,.3);color:var(--danger)}
+  .toast-info{background:#1a1a2e;border:1px solid rgba(124,92,252,.3);color:var(--accent2)}
+
+  /* ── USER PROFILE BAR ── */
+  .profile-badge{position:fixed;bottom:16px;left:16px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px 14px;display:flex;align-items:center;gap:10px;z-index:50;display:none}
+
+  @keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+
+  .divider-date{text-align:center;font-size:11px;color:var(--muted);margin:10px 0;position:relative}
+  .divider-date::before,.divider-date::after{content:'';position:absolute;top:50%;width:40%;height:1px;background:var(--border)}
+  .divider-date::before{left:0}
+  .divider-date::after{right:0}
+
+  #file-input{display:none}
+
+  .spinner{width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .online-dot{width:8px;height:8px;background:var(--success);border-radius:50%;display:inline-block;margin-right:4px}
+
+  ::-webkit-scrollbar{width:4px}
+  ::-webkit-scrollbar-track{background:transparent}
+  ::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px}
+
+  .tag{display:inline-flex;align-items:center;padding:1px 7px;border-radius:6px;font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+  .tag-admin{background:rgba(124,92,252,.2);color:var(--accent2);border:1px solid rgba(124,92,252,.3)}
+</style>
+</head>
+<body>
+
+<!-- AUTH SCREEN -->
+<div id="auth">
+  <div class="auth-wrap">
+    <div class="auth-logo">
+      <div class="wordmark">Salokgram</div>
+      <div class="tagline">Live messaging for the people you love</div>
+    </div>
+    <div class="auth-card">
+      <div class="auth-tabs">
+        <button class="auth-tab active" onclick="switchTab('login')">Sign In</button>
+        <button class="auth-tab" onclick="switchTab('register')">Create Account</button>
+      </div>
+      <div id="auth-err" class="err"></div>
+
+      <!-- Login -->
+      <div id="tab-login">
+        <div class="field"><label>Username</label><input id="l-user" type="text" placeholder="Enter username" autocomplete="username"></div>
+        <div class="field"><label>Password</label><input id="l-pass" type="password" placeholder="Enter password" autocomplete="current-password"></div>
+        <button class="btn btn-primary" onclick="doLogin()">Sign In</button>
+        <div class="auth-hint">Admin? <span class="admin-link" onclick="fillAdmin()">Use admin credentials</span></div>
+      </div>
+
+      <!-- Register -->
+      <div id="tab-register" style="display:none">
+        <div class="field"><label>Display Name</label><input id="r-name" type="text" placeholder="Your full name"></div>
+        <div class="field"><label>Username</label><input id="r-user" type="text" placeholder="Choose a username"></div>
+        <div class="field"><label>Password</label><input id="r-pass" type="password" placeholder="Choose a password"></div>
+        <button class="btn btn-primary" onclick="doRegister()">Create Account</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN PANEL -->
+<div id="admin-panel" style="display:none;flex-direction:column;height:100vh">
+  <div class="admin-head">
+    <div class="avatar" style="background:#3d2e7a;color:var(--accent2)">AD</div>
+    <h1>Salokgram Admin</h1>
+    <div class="admin-tabs">
+      <button class="admin-tab active" onclick="adminTab('dashboard')">Dashboard</button>
+      <button class="admin-tab" onclick="adminTab('users')">Users</button>
+      <button class="admin-tab" onclick="adminTab('messages')">Messages</button>
+    </div>
+    <button class="act-btn btn-ban" style="margin-left:16px" onclick="logout()">Sign Out</button>
+  </div>
+  <div class="admin-body" id="admin-body"></div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" style="display:none;flex-direction:row">
+  <!-- Sidebar -->
+  <div id="sidebar">
+    <div class="sb-head">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div class="sb-logo">Salokgram</div>
+        <div class="sb-actions">
+          <button class="icon-btn" onclick="showNewChat()" title="New chat">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          </button>
+          <button class="icon-btn" onclick="logout()" title="Logout">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="sb-user" id="sb-user-info"></div>
+    <div class="search-wrap">
+      <input type="text" placeholder="Search conversations..." id="conv-search" oninput="renderConvs()">
+    </div>
+    <div class="conv-list" id="conv-list"></div>
+    <button class="new-chat-btn" onclick="showNewChat()">+ New Conversation</button>
+  </div>
+
+  <!-- Main chat -->
+  <div id="main">
+    <div class="chat-placeholder" id="chat-placeholder">
+      <div class="big-icon">💬</div>
+      <p>Select a conversation to start chatting</p>
+    </div>
+    <div id="chat-view" style="display:none;flex-direction:column;height:100%">
+      <div class="chat-header" id="chat-header"></div>
+      <div class="chat-msgs" id="chat-msgs"></div>
+      <div id="typing-area" style="padding:0 20px 4px;display:none">
+        <div class="typing-indicator">
+          <div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>
+          <span style="font-size:12px;color:var(--muted);margin-left:6px" id="typing-name"></span>
+        </div>
+      </div>
+      <div id="input-area">
+        <div class="chat-input-area" id="chat-input-area">
+          <div class="input-row">
+            <button class="file-btn" onclick="document.getElementById('file-input').click()" title="Send file">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+            </button>
+            <textarea id="msg-input" placeholder="Send a message..." rows="1" onkeydown="handleKey(event)" oninput="onTyping()"></textarea>
+            <button class="send-btn" onclick="sendMsg()">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- New Chat Modal -->
+<div id="new-chat-modal" class="modal-overlay" style="display:none">
+  <div class="modal-box">
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <h3>New Conversation</h3>
+    <div class="field"><input type="text" id="user-search" placeholder="Search users..." oninput="renderUserPicks()"></div>
+    <div class="user-pick-list" id="user-pick-list"></div>
+  </div>
+</div>
+
+<!-- Toast Area -->
+<div class="toast-area" id="toast-area"></div>
+<input type="file" id="file-input" accept=".txt,.md,.csv,.json,.html,.xml" onchange="handleFile(event)">
+
+<script>
+// ── DATA LAYER ──
+const DB = {
+  get(k){try{return JSON.parse(localStorage.getItem('sg_'+k))||null}catch{return null}},
+  set(k,v){localStorage.setItem('sg_'+k,JSON.stringify(v))},
+};
+
+function initDB(){
+  if(!DB.get('users')){
+    DB.set('users',[
+      {id:'admin',name:'Administrator',username:'admin',password:'Admin@123',role:'admin',avatar:'#3d2e7a',avatarText:'AD',banned:false,restricted:false,createdAt:Date.now()},
+      {id:'u1',name:'Sita Rai',username:'sita',password:'sita123',role:'user',avatar:'#1a3330',avatarText:'SR',banned:false,restricted:false,createdAt:Date.now()-86400000},
+      {id:'u2',name:'Hari Shrestha',username:'hari',password:'hari123',role:'user',avatar:'#2e1a1a',avatarText:'HS',banned:false,restricted:false,createdAt:Date.now()-172800000},
+    ]);
+  }
+  if(!DB.get('messages')) DB.set('messages',[]);
+  if(!DB.get('typing')) DB.set('typing',{});
+  if(!DB.get('online')) DB.set('online',{});
+}
+
+function getUsers(){return DB.get('users')||[]}
+function saveUsers(u){DB.set('users',u)}
+function getMessages(){return DB.get('messages')||[]}
+function saveMessages(m){DB.set('messages',m)}
+
+function getUser(id){return getUsers().find(u=>u.id===id)}
+function getUserByUsername(un){return getUsers().find(u=>u.username===un)}
+
+// ── SESSION ──
+let currentUser=null, currentChatWith=null, typingTimeout=null, liveInterval=null;
+
+function saveSession(u){DB.set('session',u?u.id:null)}
+function loadSession(){
+  const id=DB.get('session');
+  if(!id) return null;
+  return getUser(id)||null;
+}
+
+// ── AUTH ──
+function switchTab(t){
+  document.querySelectorAll('.auth-tab').forEach((el,i)=>{el.classList.toggle('active',i===(t==='login'?0:1))});
+  document.getElementById('tab-login').style.display=t==='login'?'':'none';
+  document.getElementById('tab-register').style.display=t==='register'?'':'none';
+}
+function showErr(msg){const e=document.getElementById('auth-err');e.textContent=msg;e.style.display='block'}
+function hideErr(){document.getElementById('auth-err').style.display='none'}
+function fillAdmin(){document.getElementById('l-user').value='admin';document.getElementById('l-pass').value='Admin@123'}
+
+function doLogin(){
+  hideErr();
+  const un=document.getElementById('l-user').value.trim();
+  const pw=document.getElementById('l-pass').value;
+  if(!un||!pw) return showErr('Please fill all fields.');
+  const u=getUserByUsername(un);
+  if(!u||u.password!==pw) return showErr('Invalid credentials.');
+  if(u.banned) return showErr('Your account has been banned. Contact admin.');
+  currentUser=u;
+  saveSession(u);
+  markOnline(u.id);
+  launch(u);
+}
+function doRegister(){
+  hideErr();
+  const name=document.getElementById('r-name').value.trim();
+  const un=document.getElementById('r-user').value.trim().toLowerCase();
+  const pw=document.getElementById('r-pass').value;
+  if(!name||!un||!pw) return showErr('Please fill all fields.');
+  if(un.length<3) return showErr('Username must be at least 3 characters.');
+  if(pw.length<5) return showErr('Password must be at least 5 characters.');
+  if(getUserByUsername(un)) return showErr('Username already taken.');
+  const colors=['#1a2e3a','#2e1a2e','#1a2e1a','#2e2a1a','#1a1a2e'];
+  const col=colors[Math.floor(Math.random()*colors.length)];
+  const init=name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
+  const u={id:'u'+Date.now(),name,username:un,password:pw,role:'user',avatar:col,avatarText:init,banned:false,restricted:false,createdAt:Date.now()};
+  const users=getUsers(); users.push(u); saveUsers(users);
+  currentUser=u; saveSession(u); markOnline(u.id);
+  toast('Account created! Welcome '+name,'success');
+  launch(u);
+}
+function logout(){
+  clearInterval(liveInterval);
+  const typing=DB.get('typing')||{};
+  if(currentUser) delete typing[currentUser.id];
+  DB.set('typing',typing);
+  const online=DB.get('online')||{};
+  if(currentUser) delete online[currentUser.id];
+  DB.set('online',online);
+  currentUser=null; currentChatWith=null;
+  saveSession(null);
+  document.getElementById('auth').style.display='flex';
+  document.getElementById('app').style.display='none';
+  document.getElementById('admin-panel').style.display='none';
+}
+
+function launch(u){
+  document.getElementById('auth').style.display='none';
+  if(u.role==='admin'){
+    document.getElementById('admin-panel').style.display='flex';
+    renderAdmin('dashboard');
+    liveInterval=setInterval(()=>{if(adminCurrentTab) renderAdmin(adminCurrentTab)},2000);
+  } else {
+    document.getElementById('app').style.display='flex';
+    renderSidebar();
+    liveInterval=setInterval(liveUpdate,1000);
+  }
+}
+
+function markOnline(id){
+  const o=DB.get('online')||{}; o[id]=Date.now(); DB.set('online',o);
+}
+function isOnline(id){
+  const o=DB.get('online')||{}; return o[id]&&(Date.now()-o[id]<8000);
+}
+
+// ── SIDEBAR ──
+function renderSidebar(){
+  if(!currentUser) return;
+  const u=currentUser;
+  document.getElementById('sb-user-info').innerHTML=`
+    <div class="avatar" style="background:${u.avatar};color:#c4aaff">${u.avatarText}</div>
+    <div><div class="sb-username">${u.name}</div><div class="sb-role">@${u.username}${u.restricted?' · <span style="color:var(--warn)">Restricted</span>':''}</div></div>`;
+  renderConvs();
+}
+
+function getConversations(){
+  const msgs=getMessages();
+  const users=getUsers().filter(u=>u.id!==currentUser.id&&!u.banned);
+  const convMap={};
+  msgs.forEach(m=>{
+    if(m.from===currentUser.id||m.to===currentUser.id){
+      const other=m.from===currentUser.id?m.to:m.from;
+      if(!convMap[other]||m.timestamp>convMap[other].timestamp) convMap[other]=m;
+    }
+  });
+  return Object.entries(convMap).map(([uid,lastMsg])=>({uid,lastMsg})).sort((a,b)=>b.lastMsg.timestamp-a.lastMsg.timestamp);
+}
+
+function renderConvs(){
+  const q=(document.getElementById('conv-search').value||'').toLowerCase();
+  const convs=getConversations();
+  const list=document.getElementById('conv-list');
+  const msgs=getMessages();
+  const users=getUsers();
+  let html='';
+  // All users we have convs with
+  const shown=new Set();
+  convs.forEach(({uid,lastMsg})=>{
+    const u=getUser(uid); if(!u||u.banned) return;
+    if(q&&!u.name.toLowerCase().includes(q)&&!u.username.toLowerCase().includes(q)) return;
+    shown.add(uid);
+    const unread=msgs.filter(m=>m.to===currentUser.id&&m.from===uid&&!m.read).length;
+    const online=isOnline(uid);
+    const active=currentChatWith&&currentChatWith.id===uid;
+    html+=`<div class="conv-item${active?' active':''}" onclick="openChat('${uid}')">
+      <div style="position:relative">
+        <div class="avatar" style="background:${u.avatar};color:#c4aaff">${u.avatarText}</div>
+        ${online?`<div style="position:absolute;bottom:0;right:0;width:10px;height:10px;background:var(--success);border:2px solid var(--surface);border-radius:50%"></div>`:''}
+      </div>
+      <div class="conv-info">
+        <div class="conv-name">${u.name}${u.restricted?` <span class="banned-badge">restricted</span>`:''}</div>
+        <div class="conv-preview">${lastMsg.type==='file'?'📎 '+lastMsg.fileName:(lastMsg.from===currentUser.id?'You: ':'')+lastMsg.content.slice(0,40)}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
+        <div class="conv-time">${fmtTime(lastMsg.timestamp)}</div>
+        ${unread>0?`<div class="unread-badge">${unread}</div>`:''}
+      </div>
+    </div>`;
+  });
+  list.innerHTML=html||'<div style="text-align:center;padding:20px;font-size:13px;color:var(--muted)">No conversations yet</div>';
+}
+
+// ── CHAT ──
+function openChat(uid){
+  const u=getUser(uid);
+  if(!u) return;
+  currentChatWith=u;
+  // mark read
+  const msgs=getMessages();
+  let changed=false;
+  msgs.forEach(m=>{if(m.from===uid&&m.to===currentUser.id&&!m.read){m.read=true;changed=true;}});
+  if(changed) saveMessages(msgs);
+  document.getElementById('chat-placeholder').style.display='none';
+  const cv=document.getElementById('chat-view'); cv.style.display='flex';
+  renderChatHeader();
+  renderMsgs();
+  renderConvs();
+  renderInputArea();
+  setTimeout(()=>{const c=document.getElementById('chat-msgs');c.scrollTop=c.scrollHeight},50);
+}
+
+function renderChatHeader(){
+  const u=currentChatWith;
+  const online=isOnline(u.id);
+  document.getElementById('chat-header').innerHTML=`
+    <div class="avatar" style="background:${u.avatar};color:#c4aaff">${u.avatarText}</div>
+    <div class="chat-header-info">
+      <div class="name">${u.name}${u.restricted?` <span class="banned-badge">restricted</span>`:''}</div>
+      <div class="status">${online?'<span class="online-dot"></span>Active now':'Offline'}</div>
+    </div>`;
+}
+
+function renderInputArea(){
+  const u=currentUser;
+  if(u.restricted){
+    document.getElementById('chat-input-area').innerHTML=`<div class="restricted-notice">⚠️ Your account is restricted. You can read messages but cannot send new ones.</div>`;
+  } else {
+    document.getElementById('chat-input-area').innerHTML=`
+      <div class="input-row">
+        <button class="file-btn" onclick="document.getElementById('file-input').click()" title="Send file">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+        </button>
+        <textarea id="msg-input" placeholder="Send a message..." rows="1" onkeydown="handleKey(event)" oninput="onTyping()"></textarea>
+        <button class="send-btn" onclick="sendMsg()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>`;
+  }
+}
+
+function renderMsgs(){
+  if(!currentChatWith) return;
+  const msgs=getMessages().filter(m=>(m.from===currentUser.id&&m.to===currentChatWith.id)||(m.from===currentChatWith.id&&m.to===currentUser.id));
+  const area=document.getElementById('chat-msgs');
+  let html=''; let lastDate='';
+  msgs.forEach(m=>{
+    const d=new Date(m.timestamp).toDateString();
+    if(d!==lastDate){html+=`<div class="divider-date">${d==='Today'||d===new Date().toDateString()?'Today':d}</div>`;lastDate=d;}
+    const out=m.from===currentUser.id;
+    if(m.type==='file'){
+      html+=`<div class="msg-row${out?' out':' in'}">
+        <div>
+          <div class="file-bubble" onclick="downloadFile('${m.id}')">
+            <div class="file-icon">📄</div>
+            <div><div class="file-name">${m.fileName}</div><div class="file-size">${m.fileSize}</div></div>
+          </div>
+          <div class="msg-meta">${fmtTime(m.timestamp)}${out?' · Sent':''}</div>
+        </div>
+      </div>`;
+    } else {
+      html+=`<div class="msg-row${out?' out':' in'}">
+        <div>
+          <div class="msg-bubble">${escapeHtml(m.content)}</div>
+          <div class="msg-meta">${fmtTime(m.timestamp)}${out&&m.read?' · Read':out?' · Sent':''}</div>
+        </div>
+      </div>`;
+    }
+  });
+  area.innerHTML=html;
+  area.scrollTop=area.scrollHeight;
+}
+
+function handleKey(e){
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();}
+  else autoResize(e.target);
+}
+function autoResize(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,120)+'px'}
+
+function onTyping(){
+  if(!currentChatWith) return;
+  const typing=DB.get('typing')||{};
+  typing[currentUser.id]={to:currentChatWith.id,at:Date.now()};
+  DB.set('typing',typing);
+  clearTimeout(typingTimeout);
+  typingTimeout=setTimeout(()=>{const t=DB.get('typing')||{};delete t[currentUser.id];DB.set('typing',t);},2000);
+}
+
+function sendMsg(){
+  const inp=document.getElementById('msg-input');
+  if(!inp) return;
+  const txt=inp.value.trim();
+  if(!txt||!currentChatWith) return;
+  if(currentUser.restricted){toast('Your account is restricted','error');return;}
+  const msgs=getMessages();
+  msgs.push({id:'m'+Date.now(),from:currentUser.id,to:currentChatWith.id,content:txt,type:'text',timestamp:Date.now(),read:false});
+  saveMessages(msgs);
+  inp.value=''; inp.style.height='auto';
+  const t=DB.get('typing')||{};delete t[currentUser.id];DB.set('typing',t);
+  renderMsgs(); renderConvs();
+  markOnline(currentUser.id);
+}
+
+function handleFile(e){
+  const file=e.target.files[0]; if(!file) return;
+  if(file.size>500000){toast('File too large (max 500KB)','error');return;}
+  const reader=new FileReader();
+  reader.onload=(ev)=>{
+    const msgs=getMessages();
+    msgs.push({id:'m'+Date.now(),from:currentUser.id,to:currentChatWith.id,type:'file',fileName:file.name,fileSize:fmtSize(file.size),fileData:ev.target.result,timestamp:Date.now(),read:false});
+    saveMessages(msgs);
+    renderMsgs(); renderConvs();
+    toast('File sent!','success');
+  };
+  reader.readAsDataURL(file);
+  e.target.value='';
+}
+
+function downloadFile(msgId){
+  const m=getMessages().find(x=>x.id===msgId); if(!m) return;
+  const a=document.createElement('a'); a.href=m.fileData; a.download=m.fileName; a.click();
+}
+
+// ── LIVE UPDATE ──
+function liveUpdate(){
+  if(!currentUser) return;
+  markOnline(currentUser.id);
+  // re-fetch user (might have been banned/restricted)
+  const u=getUser(currentUser.id);
+  if(!u){logout();return;}
+  if(u.banned){toast('Your account has been banned by admin','error');setTimeout(logout,2000);return;}
+  currentUser=u;
+  // Typing indicator
+  if(currentChatWith){
+    const typing=DB.get('typing')||{};
+    const t=typing[currentChatWith.id];
+    const active=t&&t.to===currentUser.id&&(Date.now()-t.at<2500);
+    document.getElementById('typing-area').style.display=active?'block':'none';
+    if(active) document.getElementById('typing-name').textContent=currentChatWith.name+' is typing...';
+  }
+  renderMsgs();
+  renderConvs();
+  renderSidebar();
+  renderChatHeader && currentChatWith && renderChatHeader();
+}
+
+// ── NEW CHAT MODAL ──
+function showNewChat(){
+  document.getElementById('new-chat-modal').style.display='flex';
+  renderUserPicks();
+}
+function closeModal(){document.getElementById('new-chat-modal').style.display='none';}
+function renderUserPicks(){
+  const q=(document.getElementById('user-search').value||'').toLowerCase();
+  const users=getUsers().filter(u=>u.id!==currentUser.id&&!u.banned&&(u.name.toLowerCase().includes(q)||u.username.toLowerCase().includes(q)));
+  document.getElementById('user-pick-list').innerHTML=users.map(u=>`
+    <div class="user-pick-item" onclick="startChat('${u.id}')">
+      <div class="avatar" style="background:${u.avatar};color:#c4aaff;width:36px;height:36px;font-size:12px">${u.avatarText}</div>
+      <div><div style="font-size:14px;font-weight:500">${u.name}</div><div style="font-size:12px;color:var(--muted)">@${u.username}</div></div>
+      ${isOnline(u.id)?`<div style="margin-left:auto"><span class="online-dot"></span></div>`:''}
+    </div>`).join('')||'<div style="text-align:center;padding:16px;color:var(--muted);font-size:13px">No users found</div>';
+}
+function startChat(uid){closeModal();openChat(uid);}
+
+// ── ADMIN ──
+let adminCurrentTab='dashboard';
+function adminTab(t){
+  adminCurrentTab=t;
+  document.querySelectorAll('.admin-tab').forEach((el,i)=>{el.classList.toggle('active',['dashboard','users','messages'][i]===t)});
+  renderAdmin(t);
+}
+function renderAdmin(t){
+  adminCurrentTab=t;
+  const body=document.getElementById('admin-body');
+  const users=getUsers().filter(u=>u.role!=='admin');
+  const msgs=getMessages();
+  if(t==='dashboard'){
+    const banned=users.filter(u=>u.banned).length;
+    const restricted=users.filter(u=>u.restricted).length;
+    body.innerHTML=`
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-val" style="color:var(--accent2)">${users.length}</div><div class="stat-lbl">Total Users</div></div>
+        <div class="stat-card"><div class="stat-val" style="color:var(--success)">${users.filter(u=>!u.banned&&!u.restricted).length}</div><div class="stat-lbl">Active</div></div>
+        <div class="stat-card"><div class="stat-val" style="color:var(--danger)">${banned}</div><div class="stat-lbl">Banned</div></div>
+        <div class="stat-card"><div class="stat-val" style="color:var(--warn)">${msgs.length}</div><div class="stat-lbl">Messages</div></div>
+      </div>
+      <div class="admin-section">
+        <h3>Recent Messages</h3>
+        ${msgs.slice(-10).reverse().map(m=>{
+          const from=getUser(m.from); const to=getUser(m.to);
+          return `<div class="msg-log-row">
+            <span class="msg-log-from">${from?from.name:'?'}</span> → <span style="color:var(--accent)">${to?to.name:'?'}</span>
+            <span style="color:var(--muted);margin-left:8px">${m.type==='file'?'[file: '+m.fileName+']':m.content.slice(0,80)}</span>
+            <span style="color:var(--muted);float:right;font-size:11px">${fmtTime(m.timestamp)}</span>
+            <button class="act-btn btn-delete" style="float:right;margin-right:8px" onclick="adminDeleteMsg('${m.id}')">Delete</button>
+          </div>`;}).join('')||'<div style="color:var(--muted);font-size:13px">No messages yet</div>'}
+      </div>`;
+  } else if(t==='users'){
+    body.innerHTML=`<div class="admin-section"><h3>User Management</h3>${
+      users.map(u=>`<div class="user-row">
+        <div class="avatar" style="background:${u.avatar};color:#c4aaff;width:38px;height:38px;font-size:12px">${u.avatarText}</div>
+        <div class="user-info">
+          <div class="user-name">${u.name} <span style="color:var(--muted);font-size:12px">@${u.username}</span></div>
+          <div class="user-meta">Joined ${new Date(u.createdAt).toLocaleDateString()} · ${getMessages().filter(m=>m.from===u.id).length} messages</div>
+        </div>
+        <span class="user-status ${u.banned?'status-banned':u.restricted?'status-restricted':'status-active'}">${u.banned?'Banned':u.restricted?'Restricted':'Active'}</span>
+        <div class="action-btns">
+          ${u.banned
+            ?`<button class="act-btn btn-unban" onclick="adminAction('${u.id}','unban')">Unban</button>`
+            :`<button class="act-btn btn-ban" onclick="adminAction('${u.id}','ban')">Ban</button>`}
+          ${u.restricted
+            ?`<button class="act-btn btn-unban" onclick="adminAction('${u.id}','unrestrict')">Unrestrict</button>`
+            :`<button class="act-btn btn-restrict" onclick="adminAction('${u.id}','restrict')">Restrict</button>`}
+          <button class="act-btn btn-delete" onclick="adminAction('${u.id}','delete')">Delete</button>
+        </div>
+      </div>`).join('')
+    }</div>`;
+  } else if(t==='messages'){
+    body.innerHTML=`<div class="admin-section"><h3>All Messages</h3>${
+      msgs.slice().reverse().map(m=>{
+        const from=getUser(m.from); const to=getUser(m.to);
+        return `<div class="msg-log-row">
+          <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap">
+            <span class="msg-log-from">${from?from.name:'Deleted'}</span>
+            <span style="color:var(--muted)">→</span>
+            <span style="color:var(--accent)">${to?to.name:'Deleted'}</span>
+            <span style="color:var(--muted);font-size:11px">${fmtTime(m.timestamp)}</span>
+            <button class="act-btn btn-delete" style="margin-left:auto" onclick="adminDeleteMsg('${m.id}')">Delete</button>
+          </div>
+          <div style="color:var(--text);margin-top:4px;font-size:13px">${m.type==='file'?`📎 ${m.fileName}`:escapeHtml(m.content)}</div>
+        </div>`;}).join('')||'<div style="color:var(--muted);font-size:13px">No messages</div>'
+    }</div>`;
+  }
+}
+
+function adminAction(uid,action){
+  const users=getUsers();
+  const i=users.findIndex(u=>u.id===uid);
+  if(i===-1) return;
+  if(action==='ban'){users[i].banned=true;users[i].restricted=false;toast('User banned','error');}
+  else if(action==='unban'){users[i].banned=false;toast('User unbanned','success');}
+  else if(action==='restrict'){users[i].restricted=true;toast('User restricted','info');}
+  else if(action==='unrestrict'){users[i].restricted=false;toast('Restriction lifted','success');}
+  else if(action==='delete'){
+    if(!confirm('Delete user '+users[i].name+'? This cannot be undone.')) return;
+    users.splice(i,1);
+    // remove messages
+    const msgs=getMessages().filter(m=>m.from!==uid&&m.to!==uid);
+    saveMessages(msgs);
+    toast('User deleted','error');
+  }
+  saveUsers(users);
+  renderAdmin(adminCurrentTab);
+}
+function adminDeleteMsg(mid){
+  const msgs=getMessages().filter(m=>m.id!==mid);
+  saveMessages(msgs);
+  toast('Message deleted','error');
+  renderAdmin(adminCurrentTab);
+}
+
+// ── UTILS ──
+function fmtTime(ts){
+  const d=new Date(ts),now=new Date();
+  if(d.toDateString()===now.toDateString()) return d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  return d.toLocaleDateString([],{month:'short',day:'numeric'});
+}
+function fmtSize(b){return b<1024?b+'B':b<1048576?(b/1024).toFixed(1)+'KB':(b/1048576).toFixed(1)+'MB';}
+function escapeHtml(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>')}
+
+function toast(msg,type='info'){
+  const a=document.getElementById('toast-area');
+  const d=document.createElement('div');
+  d.className=`toast toast-${type}`;
+  d.innerHTML=`<span>${type==='success'?'✓':type==='error'?'✕':'ℹ'}</span>${msg}`;
+  a.appendChild(d);
+  setTimeout(()=>{d.style.opacity='0';d.style.transition='opacity .3s';setTimeout(()=>d.remove(),300)},3000);
+}
+
+// ── BOOT ──
+initDB();
+const sess=loadSession();
+if(sess&&!sess.banned){
+  currentUser=sess;
+  markOnline(sess.id);
+  launch(sess);
+}
+</script>
+</body>
+</html>
